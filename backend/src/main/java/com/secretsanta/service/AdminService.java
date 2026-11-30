@@ -3,6 +3,7 @@ package com.secretsanta.service;
 import com.secretsanta.dto.response.AdminDashboardResponse;
 import com.secretsanta.dto.response.CandidateDto;
 import com.secretsanta.dto.response.EmployeeStatusDto;
+import com.secretsanta.dto.response.WishResponse;
 import com.secretsanta.entity.Assignment;
 import com.secretsanta.entity.Role;
 import com.secretsanta.entity.User;
@@ -155,5 +156,22 @@ public class AdminService {
     @Transactional
     public void removeAssignment(Long santaId) {
         assignmentRepository.deleteBySantaId(santaId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WishResponse> getEmployeeWishes(Long userId) {
+        userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + userId));
+        return wishRepository.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                .map(w -> new WishResponse(
+                        w.getId(),
+                        w.getProductName(),
+                        w.getProductUrl(),
+                        w.getPrice(),
+                        w.getNote(),
+                        w.getCreatedAt(),
+                        w.getUpdatedAt()
+                ))
+                .collect(Collectors.toList());
     }
 }

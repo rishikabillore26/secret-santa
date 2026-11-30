@@ -20,5 +20,9 @@ export const adminApi = {
     return apiRequest(`/admin/assignments/${santaId}`, {
       method: 'DELETE'
     });
+  },
+
+  getEmployeeWishes: (userId) => {
+    return apiRequest(`/admin/employees/${userId}/wishes`, { method: 'GET' });
   }
 };

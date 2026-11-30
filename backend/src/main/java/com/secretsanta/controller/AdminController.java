@@ -3,6 +3,7 @@ package com.secretsanta.controller;
 import com.secretsanta.dto.request.AssignSantaRequest;
 import com.secretsanta.dto.response.AdminDashboardResponse;
 import com.secretsanta.dto.response.CandidateDto;
+import com.secretsanta.dto.response.WishResponse;
 import com.secretsanta.service.AdminService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -43,5 +44,11 @@ public class AdminController {
     public ResponseEntity<Map<String, String>> removeAssignment(@PathVariable Long santaId) {
         adminService.removeAssignment(santaId);
         return ResponseEntity.ok(Map.of("message", "Secret Santa assignment removed successfully!"));
+    }
+
+    @GetMapping("/employees/{userId}/wishes")
+    public ResponseEntity<List<WishResponse>> getEmployeeWishes(@PathVariable Long userId) {
+        List<WishResponse> wishes = adminService.getEmployeeWishes(userId);
+        return ResponseEntity.ok(wishes);
     }
 }
