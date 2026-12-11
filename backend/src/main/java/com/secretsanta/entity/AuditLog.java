@@ -2,6 +2,7 @@ package com.secretsanta.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "audit_logs")
@@ -47,7 +48,7 @@ public class AuditLog {
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {
-            this.createdAt = LocalDateTime.now();
+            this.createdAt = LocalDateTime.now(ZoneId.of("Asia/Kolkata"));
         }
     }
 
