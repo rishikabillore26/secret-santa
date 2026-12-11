@@ -21,8 +21,10 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<JwtAuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        JwtAuthResponse response = authService.register(request);
+    public ResponseEntity<JwtAuthResponse> register(@Valid @RequestBody RegisterRequest request,
+                                                    HttpServletRequest servletRequest) {
+        String clientIp = getClientIp(servletRequest);
+        JwtAuthResponse response = authService.register(request, clientIp);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
@@ -32,6 +34,14 @@ public class AuthController {
         String clientIp = getClientIp(servletRequest);
         JwtAuthResponse response = authService.login(request, clientIp);
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<java.util.Map<String, String>> logout(HttpServletRequest servletRequest) {
+        String clientIp = getClientIp(servletRequest);
+        String authHeader = servletRequest.getHeader("Authorization");
+        authService.logout(authHeader, clientIp);
+        return ResponseEntity.ok(java.util.Map.of("message", "Logged out successfully"));
     }
 
     private String getClientIp(HttpServletRequest request) {

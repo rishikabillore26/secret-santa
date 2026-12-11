@@ -147,12 +147,250 @@ function WishesModal({ employee, onClose }) {
   );
 }
 
+/* ── Audit Logs Modal ──────────────────────────────────────── */
+function AuditLogsModal({ isOpen, onClose }) {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [category, setCategory] = useState('ALL');
+  const [search, setSearch] = useState('');
+
+  const fetchLogs = (cat = category) => {
+    setLoading(true);
+    setError('');
+    adminApi.getAuditLogs(cat)
+      .then((data) => setLogs(data || []))
+      .catch((err) => setError(err.message || 'Failed to load audit logs.'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchLogs(category);
+    }
+  }, [isOpen, category]);
+
+  const filteredLogs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return logs;
+    return logs.filter((l) =>
+      (l.action || '').toLowerCase().includes(q) ||
+      (l.userEmail || '').toLowerCase().includes(q) ||
+      (l.userRole || '').toLowerCase().includes(q) ||
+      (l.endpoint || '').toLowerCase().includes(q) ||
+      (l.ipAddress || '').toLowerCase().includes(q) ||
+      (l.details || '').toLowerCase().includes(q)
+    );
+  }, [logs, search]);
+
+  if (!isOpen) return null;
+
+  const formatTime = (iso) => {
+    if (!iso) return '-';
+    try {
+      return new Date(iso).toLocaleString();
+    } catch {
+      return iso;
+    }
+  };
+
+  const getActionBadgeStyle = (log) => {
+    if (log.action === 'LOGIN_SUCCESS' || log.action === 'REGISTER') {
+      return { background: 'rgba(34,197,94,0.18)', color: '#86efac', border: '1px solid rgba(34,197,94,0.4)' };
+    }
+    if (log.action === 'LOGIN_FAILED' || log.action === 'LOGIN_BLOCKED' || log.action === 'REGISTER_FAILED') {
+      return { background: 'rgba(239,68,68,0.18)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.4)' };
+    }
+    if (log.action === 'LOGOUT') {
+      return { background: 'rgba(251,191,36,0.18)', color: '#fde047', border: '1px solid rgba(251,191,36,0.4)' };
+    }
+    return { background: 'rgba(56,189,248,0.15)', color: '#7dd3fc', border: '1px solid rgba(56,189,248,0.35)' };
+  };
+
+  const getStatusColor = (code) => {
+    if (!code) return '#94a3b8';
+    if (code >= 200 && code < 300) return '#86efac';
+    if (code >= 400) return '#fca5a5';
+    return '#fde047';
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal-card"
+        style={{ maxWidth: '980px', width: '96%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+          <div>
+            <h3 className="festive-heading" style={{ fontSize: '1.35rem', margin: 0 }}>
+              📋 System Audit Logs (Login, Logout & Requests)
+            </h3>
+            <p style={{ color: '#94a3b8', fontSize: '0.84rem', margin: '4px 0 0' }}>
+              Showing latest {filteredLogs.length} recorded events
+            </p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => fetchLogs(category)}
+              className="btn-festive btn-outline-gold"
+              style={{ padding: '6px 14px', fontSize: '0.82rem' }}
+              disabled={loading}
+            >
+              🔄 Refresh
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.5rem', cursor: 'pointer', lineHeight: 1 }}
+              title="Close"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* Filter & Search Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setCategory('ALL')}
+              className={`filter-tab ${category === 'ALL' ? 'active' : ''}`}
+            >
+              All Events
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategory('AUTH')}
+              className={`filter-tab ${category === 'AUTH' ? 'active' : ''}`}
+            >
+              🔐 Login / Logout
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategory('REQUEST')}
+              className={`filter-tab ${category === 'REQUEST' ? 'active' : ''}`}
+            >
+              🌐 API Requests
+            </button>
+          </div>
+
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search email, action, endpoint, IP..."
+            className="form-control-rath"
+            style={{ maxWidth: '280px', padding: '7px 12px', fontSize: '0.85rem' }}
+          />
+        </div>
+
+        {/* Body */}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '40px' }}>
+            <div className="candy-spinner" />
+          </div>
+        ) : error ? (
+          <div className="rath-error-card">🎅 {error}</div>
+        ) : filteredLogs.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '36px' }}>
+            <div style={{ fontSize: '2.2rem', marginBottom: '8px' }}>📭</div>
+            <p style={{ color: '#fef08a', fontWeight: 600 }}>No audit logs found.</p>
+          </div>
+        ) : (
+          <div className="table-responsive" style={{ overflowY: 'auto', maxHeight: '55vh' }}>
+            <table className="data-table" style={{ fontSize: '0.83rem' }}>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Action / Event</th>
+                  <th>User</th>
+                  <th>Status</th>
+                  <th>IP Address</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLogs.map((log) => (
+                  <tr key={log.id}>
+                    <td style={{ whiteSpace: 'nowrap', color: '#94a3b8' }}>{formatTime(log.createdAt)}</td>
+                    <td>
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          background: log.category === 'AUTH' ? 'rgba(245,158,11,0.18)' : 'rgba(56,189,248,0.15)',
+                          color: log.category === 'AUTH' ? '#fbbf24' : '#38bdf8'
+                        }}
+                      >
+                        {log.category}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          ...getActionBadgeStyle(log),
+                          padding: '3px 9px',
+                          borderRadius: '6px',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                          display: 'inline-block',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {log.action}
+                      </span>
+                    </td>
+                    <td style={{ color: '#e2e8f0' }}>
+                      {log.userEmail ? (
+                        <div>
+                          <div style={{ fontWeight: 600 }}>{log.userEmail}</div>
+                          {log.userRole && (
+                            <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{log.userRole}</div>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color: '#64748b', fontStyle: 'italic' }}>Anonymous</span>
+                      )}
+                    </td>
+                    <td style={{ fontWeight: 700, color: getStatusColor(log.statusCode) }}>
+                      {log.statusCode || '-'}
+                    </td>
+                    <td style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>{log.ipAddress || '-'}</td>
+                    <td style={{ color: '#cbd5e1', maxWidth: '220px', wordBreak: 'break-word' }}>
+                      {log.details || '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: '16px', textAlign: 'right' }}>
+          <button type="button" onClick={onClose} className="btn-festive btn-outline-gold" style={{ padding: '8px 22px' }}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Admin Dashboard ───────────────────────────────────────── */
 export default function AdminDashboard() {
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedSantaForModal, setSelectedSantaForModal] = useState(null);
   const [selectedEmployeeForWishes, setSelectedEmployeeForWishes] = useState(null);
+  const [showAuditModal, setShowAuditModal] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
@@ -256,6 +494,17 @@ export default function AdminDashboard() {
             <p style={{ color: '#cbd5e1', fontSize: '0.98rem', maxWidth: '480px', margin: 0, lineHeight: 1.6 }}>
               Pair office employees for the Secret Santa exchange. Santa's Rath will manage deliveries while keeping all pairs strictly confidential.
             </p>
+            <div style={{ marginTop: '14px' }}>
+              <button
+                type="button"
+                onClick={() => setShowAuditModal(true)}
+                className="btn-festive btn-outline-gold"
+                style={{ padding: '8px 18px', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              >
+                <span>📋</span>
+                <span>See Audit Logs (Login, Logout & Requests)</span>
+              </button>
+            </div>
           </div>
 
           <div className="rath-banner-right">
@@ -464,6 +713,12 @@ export default function AdminDashboard() {
       <WishesModal
         employee={selectedEmployeeForWishes}
         onClose={() => setSelectedEmployeeForWishes(null)}
+      />
+
+      {/* Audit Logs Modal */}
+      <AuditLogsModal
+        isOpen={showAuditModal}
+        onClose={() => setShowAuditModal(false)}
       />
     </>
   );

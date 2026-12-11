@@ -2,6 +2,7 @@ package com.secretsanta.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.secretsanta.dto.response.ErrorResponse;
+import com.secretsanta.security.AuditRequestFilter;
 import com.secretsanta.security.JwtAuthenticationEntryPoint;
 import com.secretsanta.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,13 +32,16 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final CorsConfigurationSource corsConfigurationSource;
+    private final AuditRequestFilter auditRequestFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
                           JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-                          CorsConfigurationSource corsConfigurationSource) {
+                          CorsConfigurationSource corsConfigurationSource,
+                          AuditRequestFilter auditRequestFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         this.corsConfigurationSource = corsConfigurationSource;
+        this.auditRequestFilter = auditRequestFilter;
     }
 
     @Bean
@@ -83,6 +87,7 @@ public class SecurityConfig {
                 );
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(auditRequestFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

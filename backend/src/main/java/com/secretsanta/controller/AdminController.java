@@ -2,9 +2,11 @@ package com.secretsanta.controller;
 
 import com.secretsanta.dto.request.AssignSantaRequest;
 import com.secretsanta.dto.response.AdminDashboardResponse;
+import com.secretsanta.dto.response.AuditLogResponse;
 import com.secretsanta.dto.response.CandidateDto;
 import com.secretsanta.dto.response.WishResponse;
 import com.secretsanta.service.AdminService;
+import com.secretsanta.service.AuditLogService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,9 +19,11 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AuditLogService auditLogService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, AuditLogService auditLogService) {
         this.adminService = adminService;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping("/dashboard")
@@ -50,5 +54,11 @@ public class AdminController {
     public ResponseEntity<List<WishResponse>> getEmployeeWishes(@PathVariable Long userId) {
         List<WishResponse> wishes = adminService.getEmployeeWishes(userId);
         return ResponseEntity.ok(wishes);
+    }
+
+    @GetMapping("/audit-logs")
+    public ResponseEntity<List<AuditLogResponse>> getAuditLogs(@RequestParam(required = false) String category) {
+        List<AuditLogResponse> logs = auditLogService.getAuditLogs(category);
+        return ResponseEntity.ok(logs);
     }
 }

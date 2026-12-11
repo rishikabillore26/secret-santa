@@ -13,5 +13,11 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ name, email, password })
     });
+  },
+
+  logout: () => {
+    return apiRequest('/auth/logout', {
+      method: 'POST'
+    });
   }
 };

@@ -24,5 +24,10 @@ export const adminApi = {
 
   getEmployeeWishes: (userId) => {
     return apiRequest(`/admin/employees/${userId}/wishes`, { method: 'GET' });
+  },
+
+  getAuditLogs: (category = 'ALL') => {
+    const query = category && category !== 'ALL' ? `?category=${encodeURIComponent(category)}` : '';
+    return apiRequest(`/admin/audit-logs${query}`, { method: 'GET' });
   }
 };

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
+import { authApi } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
@@ -28,6 +29,10 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    const token = sessionStorage.getItem('token');
+    if (token) {
+      authApi.logout().catch(() => {});
+    }
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
     setUser(null);
